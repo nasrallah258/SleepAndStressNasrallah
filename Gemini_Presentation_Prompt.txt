@@ -1,0 +1,322 @@
+=================================================================================
+PROMPT FOR GEMINI TO CREATE POWERPOINT PRESENTATION
+=================================================================================
+
+Create a professional, publication-quality PowerPoint presentation (PPTX) for an academic research project titled:
+
+"THE IMPACT OF STRESS ON SLEEP QUALITY: A MEDIATION ANALYSIS BASED ON LONGITUDINAL DATA"
+
+This is a Statistics module research project supervised by Professor Achref Lemjid.
+
+=================================================================================
+PRESENTATION REQUIREMENTS:
+=================================================================================
+
+**STRUCTURE (25-30 slides):**
+
+1. **Title Slide**
+   - Title: "The Impact of Stress on Sleep Quality: A Mediation Analysis Based on Longitudinal Data"
+   - Subtitle: "Statistics Module Research Project"
+   - Team Members: Anberine Ben Said, Amal Keteta, Nasrallah Bel Haj Fraj, Mouhamed Hakim Chaanbi, Youssef Ammar, Malik Sayari
+   - Supervised by: Professor Achref Lemjid
+   - Date: December 2025
+
+2. **Acknowledgments Slide**
+   - Thank Professor Achref Lemjid for guidance and supervision
+   - Acknowledge participants and university support
+
+3. **Table of Contents / Outline** (1 slide)
+   - Introduction & Background
+   - Objectives & Hypotheses
+   - Methodology
+   - Results
+   - Discussion
+   - Conclusions & Implications
+
+4. **Introduction Section (3-4 slides)**
+   - Slide: Background - Sleep problems in university students (50-70% affected)
+   - Slide: The Problem - Stress as a primary predictor of poor sleep
+   - Slide: Research Gap - Need to understand psychological and behavioral mechanisms
+   - Slide: Theoretical Framework - Anxiety as psychological mediator, Screen time as behavioral mediator
+
+5. **Research Questions & Hypotheses (2 slides)**
+   - Slide: Four Main Hypotheses
+     * H1: Stress directly predicts sleep quality (SUPPORTED)
+     * H2: Anxiety mediates stress-sleep relationship (SUPPORTED - 45% mediation)
+     * H3: Chained mediation through anxiety→screen time→sleep (NOT SUPPORTED)
+     * H4: Gender differences exist (NOT SUPPORTED)
+   - Slide: Conceptual Model Diagram (show mediation pathways)
+
+6. **Methodology Section (4-5 slides)**
+   - Slide: Study Design
+     * Longitudinal, 3-wave design
+     * N = 150 university students
+     * T1: Stress | T2: Anxiety & Screen Time | T3: Sleep Quality
+   
+   - Slide: Participants & Measures
+     * Demographics: 58.7% female, Mean age = 41.07 years
+     * Measures: Perceived Stress Scale (PSS-10), GAD-7, Self-report sleep/screen time
+   
+   - Slide: Data Quality Control
+     * Missing data: 2.67% (excellent quality)
+     * Outlier detection: IQR method (1.5×IQR)
+     * Imputation: Conservative median/mode
+   
+   - Slide: Statistical Analysis Strategy
+     * Rigorous assumption testing (Shapiro-Wilk, Breusch-Pagan)
+     * Algorithmic test selection (parametric vs. non-parametric)
+     * Bootstrap BCa confidence intervals (1,000 iterations)
+     * Regression-based mediation analysis
+   
+   - Slide: Workshop Methodology
+     * Manual 95% CI calculations
+     * Q-Q plots for normality assessment
+     * Comprehensive diagnostic procedures
+
+7. **Results Section (8-10 slides)**
+   
+   - Slide: Sample Characteristics (Table)
+     * Show Table 1 - Demographics
+     * Key statistics: Age, Gender distribution, Missing data summary
+   
+   - Slide: Descriptive Statistics
+     * Mean Stress: 4.83 (SD = 1.82)
+     * Mean Anxiety: 2.74 (SD = 1.25)
+     * Mean Sleep: 7.68 hours (SD = 1.43)
+     * Include IMAGE 1: Distribution histograms
+   
+   - Slide: Correlations
+     * Spearman correlation matrix
+     * Key finding: Stress-Sleep r = -0.474, p < 0.001
+     * Include IMAGE 14: Correlation heatmap
+   
+   - Slide: H1 - Direct Effect (Stress → Sleep)
+     * β = -0.412, p < 0.001, R² = 0.277 ✓ SUPPORTED
+     * Include IMAGE 3: Stress-sleep scatterplot with regression line
+     * Interpretation: 1 SD increase in stress = 25 minutes less sleep
+   
+   - Slide: Model Diagnostics
+     * Assumptions satisfied: Normality (Shapiro-Wilk p = 0.126), Homoscedasticity (BP p = 0.335)
+     * Include IMAGE 4: Q-Q plot and residuals plot
+   
+   - Slide: H2 - Simple Mediation (Anxiety as Mediator)
+     * Path A: Stress → Anxiety (β = 0.353, p < 0.001) ✓
+     * Path B: Anxiety → Sleep (β = -0.526, p < 0.001) ✓
+     * Include IMAGE 9: Mediation path diagram with coefficients
+   
+   - Slide: Mediation Results
+     * Indirect effect: a×b = -0.186 (45% of total effect mediated)
+     * Direct effect reduced from β = -0.412 to β = -0.227
+     * Model R² increased from 0.277 to 0.432 (+15.5% variance explained)
+     * PARTIAL MEDIATION CONFIRMED ✓
+   
+   - Slide: H3 - Chained Mediation (NOT SUPPORTED)
+     * Anxiety → Screen Time: β = -0.153, p = 0.151 ✗
+     * Screen Time → Sleep: β = -0.069, p = 0.289 ✗
+     * Bootstrap CI: (-0.0022, 0.0182) includes zero ✗
+     * Include IMAGE 12: Chained mediation path diagram with X marks on non-significant paths
+   
+   - Slide: H4 - Gender Comparisons (NOT SUPPORTED)
+     * Sleep: Wilcoxon p = 0.182 (ns)
+     * Stress: p = 0.512 (ns)
+     * Anxiety: p = 0.438 (ns)
+     * No significant gender differences found
+   
+   - Slide: Machine Learning Exploration
+     * Linear regression MAE = 0.892, R² = 0.44
+     * Decision tree MAE = 0.915, R² = 0.42
+     * Variable importance: Stress (40%), Anxiety (34%), Screen Time (20%)
+     * Include IMAGE 17 & 18: Predicted vs. actual plots, Variable importance
+
+8. **Discussion Section (4-5 slides)**
+   
+   - Slide: Key Findings Summary
+     * Stress directly impairs sleep (27.7% variance explained)
+     * Anxiety is KEY mediator (45% of total effect)
+     * Screen time pathway NOT significant (measurement issues? sample-specific?)
+     * No gender differences in pathways
+   
+   - Slide: Theoretical Interpretation
+     * Support for cognitive-emotional models of insomnia (Harvey, 2002)
+     * Anxiety = psychological hyperarousal incompatible with sleep
+     * Stress → Worry/Rumination → Sleep disruption
+     * Partial mediation suggests multiple pathways exist
+   
+   - Slide: Why Screen Time Mediation Failed
+     * Measurement limitations (self-report, aggregate evening hours)
+     * Need for objective digital phenotyping (smartphone logs)
+     * Anxiety/stress may overwhelm weaker behavioral effects
+     * Sample-specific patterns (older students, lower screen use)
+   
+   - Slide: Practical Implications
+     * Multi-target interventions needed: Stress + Anxiety + Sleep hygiene
+     * Anxiety-focused treatments (CBT-A, MBSR) may indirectly improve sleep
+     * Early screening with PSS & GAD-7
+     * Campus policy: Workload reviews, mental health resources, wellness culture
+   
+   - Slide: Limitations
+     * Self-report bias (need actigraphy, EMA)
+     * Observational design (need RCTs for causation)
+     * Sample: Single institution, older students (generalizability?)
+     * Missing mediators: rumination, depression, physical health
+
+9. **Conclusions Section (2 slides)**
+   
+   - Slide: Main Conclusions
+     * ANXIETY IS CENTRAL: 45% of stress-sleep effect operates through anxiety
+     * Direct stress effects also substantial (55% of total effect)
+     * Screen time less important than psychological distress in this sample
+     * Evidence-based interventions should prioritize stress + anxiety management
+   
+   - Slide: Future Directions & Impact
+     * Future Research: Objective measures, experimental designs, expanded mediators
+     * Clinical Impact: Tiered intervention model (universal, selective, indicated)
+     * Public Health: Sleep as social determinant of health
+     * Final Message: "Sleep problems rooted in stress/anxiety are NOT intractable with evidence-based interventions"
+
+10. **References Slide** (1 slide)
+    - Key citations (5-10 most important):
+      * Baron & Kenny (1986) - Mediation methodology
+      * Harvey (2002) - Cognitive model of insomnia
+      * McEwen (1998) - Allostatic load theory
+      * Preacher & Hayes (2008) - Bootstrap mediation
+      * Cohen et al. (1983) - PSS scale
+
+11. **Q&A / Thank You Slide**
+    - "Thank you for your attention"
+    - "Questions?"
+    - Contact information or team names
+
+=================================================================================
+DESIGN SPECIFICATIONS:
+=================================================================================
+
+**VISUAL STYLE:**
+- Professional academic theme (clean, modern, not overly colorful)
+- Color scheme: Blues and grays (conveying calmness, trust, scientific rigor)
+- Consistent header/footer with project title and slide numbers
+- University/academic-appropriate formatting
+
+**FONT GUIDELINES:**
+- Titles: 32-36pt, bold
+- Main text: 18-24pt (readable from distance)
+- Bullet points: Clear hierarchy (main points larger, sub-points smaller)
+- Use sans-serif fonts (Calibri, Arial, Helvetica) for readability
+
+**VISUAL ELEMENTS:**
+- Use the 18 JPEG images provided (1.jpeg through 18.jpeg) in appropriate slides
+- Include tables from the research report (format as clean PowerPoint tables)
+- Create simple diagrams for mediation models (boxes and arrows with coefficients)
+- Use icons for bullet points where appropriate
+- Data visualization: Bar charts for comparisons, scatterplots for relationships
+
+**CONTENT GUIDELINES:**
+- Keep text minimal (6-7 bullets max per slide)
+- Use "assertion-evidence" approach: Each slide has a clear take-home message
+- Highlight key statistics in larger font or color
+- Mark supported hypotheses with ✓ (green), unsupported with ✗ (red)
+- Include p-values, effect sizes, confidence intervals for all major findings
+
+**SLIDE LAYOUT:**
+- Title at top
+- Content in 2 columns when showing figure + interpretation
+- Use white space effectively (don't overcrowd slides)
+- Consistent margins and alignment
+
+=================================================================================
+TECHNICAL NOTES:
+=================================================================================
+
+- Bootstrap BCa = Bias-Corrected and Accelerated (explain in methodology)
+- Shapiro-Wilk test = normality test (α = 0.05 threshold)
+- Breusch-Pagan test = homoscedasticity test
+- β = standardized regression coefficient
+- R² = proportion of variance explained
+- CI including zero = non-significant indirect effect
+
+=================================================================================
+TONE & AUDIENCE:
+=================================================================================
+
+**Audience:** University statistics professor, academic peers, educated general audience
+**Tone:** Formal yet accessible, scientific rigor balanced with clarity
+**Goal:** Demonstrate methodological competence, clear communication of complex analyses, practical relevance
+
+=================================================================================
+FILES TO PROVIDE TO GEMINI:
+=================================================================================
+
+1. **Research_Report.md** (REQUIRED)
+   - Complete research manuscript with all details
+   - Contains all text, tables, statistical results
+   - Source for slide content
+
+2. **Image_Placement_Guide.md** (HELPFUL)
+   - Descriptions of what each figure shows
+   - Guidance on which image goes with which result
+
+3. **All 18 JPEG images** (1.jpeg through 18.jpeg) (REQUIRED)
+   - Figures/plots from R analysis
+   - To be inserted into presentation slides
+
+4. **RScript file** (OPTIONAL - if Gemini needs methodology details)
+   - Shows exact R code used for analyses
+   - Can clarify statistical procedures
+
+5. **This prompt file** (REQUIRED)
+   - Complete instructions for presentation structure
+
+=================================================================================
+EXAMPLE SLIDE CONTENT (for reference):
+=================================================================================
+
+**SLIDE EXAMPLE: "H2: Anxiety Mediates Stress-Sleep Relationship"**
+
+Title: Hypothesis 2: Anxiety as Psychological Mediator ✓ SUPPORTED
+
+[Left side: IMAGE 9 - Mediation path diagram]
+
+[Right side: Key Findings]
+• Path A (Stress → Anxiety): β = 0.353***
+• Path B (Anxiety → Sleep | Stress): β = -0.526***
+• Indirect Effect: a×b = -0.186
+• 45% of total effect mediated through anxiety
+• Direct effect remains significant (partial mediation)
+• Model R² increased from 0.277 to 0.432
+
+Take-Home Message: Anxiety is a KEY psychological mechanism translating stress into sleep disturbance
+
+---
+
+**SLIDE EXAMPLE: "Practical Implications"**
+
+Title: Implications for Campus Mental Health Interventions
+
+🎯 Multi-Target Approach Needed:
+   • Stress management (time management, cognitive restructuring)
+   • Anxiety reduction (CBT-A, MBSR, relaxation training)
+   • Sleep hygiene education (schedules, environment optimization)
+
+📊 Early Screening & Prevention:
+   • Brief assessments during orientation (PSS, GAD-7)
+   • Tiered intervention model (universal → selective → indicated)
+
+🏛️ Systemic Changes:
+   • Workload reviews (avoid exam clustering)
+   • Increase mental health staffing
+   • Challenge "grind culture" norms
+
+💡 Key Insight: Interventions targeting only screen time or sleep hygiene may FAIL if underlying stress and anxiety are not addressed
+
+=================================================================================
+END OF PROMPT
+=================================================================================
+
+INSTRUCTIONS FOR USE:
+1. Copy this entire prompt
+2. Provide it to Gemini along with:
+   - Research_Report.md
+   - Image_Placement_Guide.md
+   - All 18 .jpeg files (1.jpeg to 18.jpeg)
+3. Ask Gemini: "Please create a PowerPoint presentation following these specifications"
+4. Review the generated PPTX and request adjustments as needed

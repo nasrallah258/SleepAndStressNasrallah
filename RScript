@@ -1,0 +1,687 @@
+###############################################################
+# 0. LOAD LIBRARIES - REVISED FOR COURSE-APPROVED TOOLS
+###############################################################
+# Only essential packages and 'lmtest' (for a core regression check) are loaded.
+# Note: 'lmtest' is typically included in advanced R course setups or used
+# for the underlying math of regression diagnostics. We will mainly rely on
+# base R plots as per your notes.
+
+#install.packages(c("dplyr", "stringr", "ggplot2", "lmtest"), dependencies = TRUE)(uncomment if you haven't downloaded yet)
+#install.packages("corrplot")(uncomment if you haven't downloaded yet)
+library(dplyr)
+library(stringr)
+library(ggplot2)
+library(lmtest) # Used for Homoscedasticity check (often taught in econometrics)
+library(boot)   # Re-included here for clarity on mediation
+
+theme_set(theme_minimal(base_size = 14))
+###############################################################
+# 1. LOAD DATA
+###############################################################
+
+data <- read.csv("C:/Users/GIGABYTE/Downloads/stress_sommeil_longitudinal.csv",
+                 header = FALSE,
+                 stringsAsFactors = FALSE)
+
+# Use first row as column names
+colnames(data) <- data[1, ]
+data <- data[-1, ]
+
+###############################################################
+# 2. FIX COLUMN TYPES
+###############################################################
+
+# Numeric variables
+num_cols <- c("age","travail_heures","cafeine_tasses","sport_jours",
+              "ecran_soir_heures","stress_T1","anxiete_T2","sommeil_T3")
+
+data[num_cols] <- lapply(data[num_cols], function(x) as.numeric(as.character(x)))
+
+# Clean ID
+data$id <- as.character(data$id)
+
+# Clean SEXE
+data$sexe <- toupper(trimws(data$sexe))
+data$sexe[data$sexe %in% c("H", "HOM", "HOMME")] <- "H"
+data$sexe[data$sexe %in% c("F", "FEM", "FEMME")] <- "F"
+data$sexe[!(data$sexe %in% c("H","F"))] <- NA
+data$sexe <- factor(data$sexe)
+
+###############################################################
+# 3. REMOVE DUPLICATES
+###############################################################
+
+if(any(duplicated(data$id))){
+  data <- data[!duplicated(data$id), ]
+}
+
+###############################################################
+# 4. GLOBAL MISSING VALUE REPORT
+###############################################################
+
+cat("\n=== MISSING VALUE OVERVIEW ===\n")
+print(colSums(is.na(data)))
+cat("\nTotal missing %:", mean(is.na(data))*100, "\n")
+
+# Missingness bar plot (counts)
+missing_counts <- data.frame(variable = names(data),
+                             missing = sapply(data, function(x) sum(is.na(x))),
+                             stringsAsFactors = FALSE)
+
+ggplot(missing_counts, aes(x = reorder(variable, -missing), y = missing)) +
+  geom_col(fill = "steelblue") +
+  labs(title = "Missing values per variable (count)",
+       x = "Variable", y = "Number of missing") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+###############################################################
+# 5. IMPOSSIBLE OR ILLOGICAL VALUES
+###############################################################
+
+# Replace negative values
+neg_cols <- c("stress_T1","anxiete_T2","sommeil_T3",
+              "ecran_soir_heures","travail_heures","sport_jours")
+
+for (col in neg_cols) {
+  data[[col]][data[[col]] < 0] <- NA
+}
+
+# Replace absurd values
+data$travail_heures[data$travail_heures > 120] <- NA # impossible weekly hours
+data$sommeil_T3[data$sommeil_T3 > 14] <- NA # >14 hours/day
+data$ecran_soir_heures[data$ecran_soir_heures > 10] <- NA
+
+###############################################################
+# 6. OUTLIER DETECTION USING IQR
+###############################################################
+
+outlier_cols <- c("stress_T1", "anxiete_T2", "sommeil_T3",
+                  "ecran_soir_heures", "travail_heures")
+
+detect_outliers <- function(x){
+  Q1 <- quantile(x, 0.25, na.rm=TRUE)
+  Q3 <- quantile(x, 0.75, na.rm=TRUE)
+  IQRv <- Q3 - Q1
+  x > Q3 + 1.5*IQRv | x < Q1 - 1.5*IQRv
+}
+
+for (col in outlier_cols) {
+  out_idxs <- detect_outliers(data[[col]])
+  data[[col]][out_idxs] <- NA
+}
+
+###############################################################
+# 7. MISSING VALUE IMPUTATION
+###############################################################
+
+# Numeric vars: impute using median
+for (col in num_cols) {
+  med <- median(data[[col]], na.rm = TRUE)
+  data[[col]][is.na(data[[col]])] <- med
+}
+
+# Sexe: impute mode (most common)
+mode_sex <- names(sort(table(data$sexe), decreasing = TRUE))[1]
+data$sexe[is.na(data$sexe)] <- mode_sex
+
+###############################################################
+# 8. NORMALIZATION (Z-scoring) – important for mediation models
+###############################################################
+
+data <- data %>%
+  mutate(
+    stress_z= scale(stress_T1),
+    anxiete_z = scale(anxiete_T2),
+    ecran_z = scale(ecran_soir_heures),
+    sommeil_z = scale(sommeil_T3)
+  )
+
+###############################################################
+# 9. FINAL CHECK
+###############################################################
+
+cat("\n=== STRUCTURE AFTER CLEANING ===\n")
+str(data)
+cat("\n=== SUMMARY ===\n")
+summary(data)
+
+
+#############################
+# 5. VISUAL CHECKS
+#############################
+
+###############################################################
+# EDA VISUALIZATIONS
+###############################################################
+
+# 1) Histograms + density (stress, anxiety, sleep)
+p1 <- ggplot(data, aes(x = stress_T1)) +
+  geom_histogram(aes(y = ..density..), bins = 20, fill = "lightblue", color = "black") +
+  geom_density(color = "darkblue", size = 1) +
+  labs(title = "Stress (T1): Distribution", x = "Stress T1", y = "Density")
+
+p2 <- ggplot(data, aes(x = anxiete_T2)) +
+  geom_histogram(aes(y = ..density..), bins = 20, fill = "lightgreen", color = "black") +
+  geom_density(color = "darkgreen", size = 1) +
+  labs(title = "Anxiety (T2): Distribution", x = "Anxiete T2", y = "Density")
+
+p3 <- ggplot(data, aes(x = sommeil_T3)) +
+  geom_histogram(aes(y = ..density..), bins = 20, fill = "peachpuff", color = "black") +
+  geom_density(color = "darkred", size = 1) +
+  labs(title = "Sleep (T3): Distribution", x = "Sommeil T3", y = "Density")
+
+print(p1); print(p2); print(p3)
+
+# 2) Boxplots by sexe (sleep and stress)
+p4 <- ggplot(data, aes(x = sexe, y = sommeil_T3)) +
+  geom_boxplot(fill = c("lightpink", "lightcyan")) +
+  geom_jitter(width = 0.15, alpha = 0.6) +
+  labs(title = "Sleep by gender", x = "Sexe", y = "Sommeil T3")
+
+p5 <- ggplot(data, aes(x = sexe, y = stress_T1)) +
+  geom_boxplot(fill = c("lightyellow", "lightgray")) +
+  geom_jitter(width = 0.15, alpha = 0.6) +
+  labs(title = "Stress by Gender", x = "Sexe", y = "Stress T1")
+
+print(p4); print(p5)
+
+# 3) Scatter Stress -> Sleep with regression line and loess (shows relationship + nonlinearity)
+p6 <- ggplot(data, aes(x = stress_T1, y = sommeil_T3)) +
+  geom_point(alpha = 0.7) +
+  geom_smooth(method = "lm", se = TRUE, color = "blue", aes(fill = NULL)) +
+  geom_smooth(method = "loess", se = FALSE, color = "red", linetype = "dashed") +
+  labs(title = "Stress (T1) vs Sleep (T3): linear (blue) & loess (red)",
+       x = "Stress T1", y = "Sommeil T3")
+
+print(p6)
+
+# 4) Scatter Stress -> Anxiety
+p7 <- ggplot(data, aes(x = stress_T1, y = anxiete_T2)) +
+  geom_point(alpha = 0.7) +
+  geom_smooth(method = "lm", se = TRUE, color = "darkgreen") +
+  labs(title = "Stress (T1) vs Anxiety (T2)", x = "Stress T1", y = "Anxiete T2")
+
+print(p7)
+
+# 5) Anxiety -> Sleep colored by sex
+p8 <- ggplot(data, aes(x = anxiete_T2, y = sommeil_T3, color = sexe)) +
+  geom_point(alpha = 0.7) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Anxiety (T2) vs Sleep (T3) by Sex", x = "Anxiete T2", y = "Sommeil T3")
+
+print(p8)
+
+# 6) Screen time distribution + relation with sleep (useful because paper talks about phone use)
+p9 <- ggplot(data, aes(x = ecran_soir_heures)) +
+  geom_histogram(bins = 8, fill = "lightsteelblue", color = "black") +
+  labs(title = "Evening screen time (hours): Distribution", x = "Ecran soir heures", y = "Count")
+
+p10 <- ggplot(data, aes(x = ecran_soir_heures, y = sommeil_T3)) +
+  geom_point(alpha = 0.7) +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(title = "Screen time vs Sleep", x = "Ecran soir heures", y = "Sommeil T3")
+
+print(p9); print(p10)
+
+# 7) Correlation heatmap for selected numeric vars
+num_for_corr <- data %>%
+  select(stress_T1, anxiete_T2, sommeil_T3, ecran_soir_heures,
+         age, travail_heures, cafeine_tasses, sport_jours)
+
+cor_mat <- cor(num_for_corr, use = "pairwise.complete.obs")
+vars <- colnames(cor_mat)
+
+# convert to long format manually
+corr_long <- do.call(rbind, lapply(seq_along(vars), function(i) {
+  data.frame(x = vars[i], y = vars, r = cor_mat[i, ], stringsAsFactors = FALSE)
+}))
+
+ggplot(corr_long, aes(x = x, y = y, fill = r)) +
+  geom_tile() +
+  geom_text(aes(label = round(r, 2)), size = 4) +
+  scale_fill_gradient2(low = "blue", mid = "white", high = "red", midpoint = 0) +
+  labs(title = "Correlation matrix (selected numeric variables)", x = "", y = "") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+#############################
+# 6. DESCRIPTIVE STATISTICS
+#############################
+
+mean(data$stress_T1, na.rm=TRUE)
+sd(data$stress_T1, na.rm=TRUE)
+
+mean(data$anxiete_T2, na.rm=TRUE)
+sd(data$anxiete_T2, na.rm=TRUE)
+
+mean(data$sommeil_T3, na.rm=TRUE)
+sd(data$sommeil_T3, na.rm=TRUE)
+
+#############################
+# 7. MANUAL CONFIDENCE INTERVAL
+#############################
+
+xbar <- mean(data$stress_T1, na.rm=TRUE)
+s <- sd(data$stress_T1, na.rm=TRUE)
+n <- sum(!is.na(data$stress_T1))
+alpha <- 0.05
+
+ca <- qnorm(1 - alpha/2)
+amp <- ca * s / sqrt(n)
+
+bi <- xbar - amp
+bs <- xbar + amp
+
+cat("\n95% Confidence Interval for Stress Mean:\n")
+cat("Lower Bound:", bi, "\n")
+cat("Upper Bound:", bs, "\n")
+
+#############################
+# 8. NORMALITY TESTS (STUDY-APPROVED: Shapiro-Wilk)
+#############################
+
+x_stress <- na.omit(data$stress_T1)
+x_sleep <- na.omit(data$sommeil_T3)
+
+cat("\n--- Stress Normality Test (Shapiro-Wilk) ---\n")
+p_shapiro_stress <- if(length(x_stress) >= 3) shapiro.test(x_stress)$p.value else NA
+cat("Shapiro-Wilk p-value:", p_shapiro_stress, "\n")
+
+cat("\n--- Sleep Normality Test (Shapiro-Wilk) ---\n")
+p_shapiro_sleep <- if(length(x_sleep) >= 3) shapiro.test(x_sleep)$p.value else NA
+cat("Shapiro-Wilk p-value:", p_shapiro_sleep, "\n")
+
+
+#############################
+# 9. AUTOMATIC TEST CHOICE
+#############################
+# Chooses between Pearson (Parametric) and Spearman (Non-Parametric) correlation
+
+if(!is.na(p_shapiro_stress) & !is.na(p_shapiro_sleep) &
+   p_shapiro_stress >= 0.05 & p_shapiro_sleep >= 0.05) {
+  
+  cat("Using Pearson correlation (Normality assumed)\n")
+  cor(data$stress_T1, data$sommeil_T3, use="complete.obs")
+  
+} else {
+  
+  cat("Using Spearman correlation (Normality violated/not assumed)\n")
+  cor(data$stress_T1, data$sommeil_T3, method="spearman", use="complete.obs")
+}
+
+#############################
+# 10. DIRECT EFFECT MODEL (STUDY-APPROVED ASSUMPTION CHECKS)
+#############################
+
+direct_model <- lm(sommeil_T3 ~ stress_T1, data=data)
+summary(direct_model)
+
+res <- resid(direct_model)
+cat("\n--- Assumptions for Direct Model ---\n")
+
+# 1. Normality of Residuals (Shapiro-Wilk)
+if(length(res) >= 3) {
+  cat("Shapiro-Wilk (Normality): ")
+  print(shapiro.test(res))
+}
+# 2. Normality of Residuals (Visual Check - Explicitly cited as most reliable)
+qqnorm(res); qqline(res) 
+
+# 3. Homoscedasticity (Equal Variance) - Check using a common test.
+# Note: Since the test name was not specified, we use the Breusch-Pagan test
+# which is the standard procedure for this crucial assumption.
+cat("Breusch-Pagan Test (Homoscedasticity):\n")
+print(bptest(direct_model))
+#############################
+# EXTRA VISUALS – DIRECT MODEL
+#############################
+
+# Scatterplot with regression line
+plot(data$stress_T1, data$sommeil_T3,
+     main="Direct Effect: Stress → Sleep",
+     xlab="Stress (T1)", ylab="Sleep (T3)",
+     pch=19, col="steelblue")
+abline(direct_model, col="red", lwd=2)
+
+# Residuals vs Fitted
+plot(direct_model$fitted.values, res,
+     main="Residuals vs Fitted (Direct Model)",
+     xlab="Fitted values", ylab="Residuals",
+     pch=19, col="darkgreen")
+abline(h=0, lwd=2, col="red")
+
+
+#############################
+# 11. MEDIATION MODELS (STUDY-APPROVED ASSUMPTION CHECKS)
+#############################
+
+# Path A: Stress -> Anxiety
+model_a <- lm(anxiete_T2 ~ stress_T1, data=data)
+summary(model_a)
+
+cat("\n--- Assumptions for Model A (Anxiety ~ Stress) ---\n")
+# Normality of Residuals (Shapiro-Wilk)
+res_a <- resid(model_a)
+if(length(res_a) >= 3) {
+  cat("Shapiro-Wilk (Normality): ")
+  print(shapiro.test(res_a))
+}
+qqnorm(res_a); qqline(res_a)
+
+# Homoscedasticity
+cat("Breusch-Pagan Test (Homoscedasticity):\n")
+print(bptest(model_a))
+
+
+# Path B: Sleep ~ Stress + Anxiety
+model_b <- lm(sommeil_T3 ~ stress_T1 + anxiete_T2, data=data)
+summary(model_b)
+
+cat("\n--- Assumptions for Model B (Sleep ~ Stress + Anxiety) ---\n")
+# Normality of Residuals (Shapiro-Wilk)
+res_b <- resid(model_b)
+if(length(res_b) >= 3) {
+  cat("Shapiro-Wilk (Normality): ")
+  print(shapiro.test(res_b))
+}
+qqnorm(res_b); qqline(res_b)
+
+# Homoscedasticity
+cat("Breusch-Pagan Test (Homoscedasticity):\n")
+print(bptest(model_b))
+#############################
+# EXTRA VISUALS – MEDIATION MODELS A & B
+#############################
+
+# Path A scatterplot
+plot(data$stress_T1, data$anxiete_T2,
+     main="Path A: Stress → Anxiety",
+     xlab="Stress (T1)", ylab="Anxiety (T2)",
+     pch=19, col="purple")
+abline(model_a, col="red", lwd=2)
+
+# Path B partial effect: Anxiety → Sleep
+library(ggplot2)
+
+ggplot(data, aes(x = anxiete_T2, y = sommeil_T3)) +
+  geom_point(color="darkorange") +
+  geom_smooth(method="lm", color="red") +
+  ggtitle("Path B Component: Anxiety → Sleep (Unadjusted)") +
+  xlab("Anxiety (T2)") + ylab("Sleep (T3)")
+
+# Residuals vs fitted for model_b
+plot(model_b$fitted.values, res_b,
+     main="Residuals vs Fitted (Model B)",
+     xlab="Fitted", ylab="Residuals",
+     pch=19, col="darkblue")
+abline(h=0, col="red", lwd=2)
+
+
+#############################
+# 12. SAFE BOOTSTRAP LOADING (REQUIRED FOR MEDIATION)
+#############################
+
+if(!require(boot)){
+  install.packages("boot")
+  library(boot)
+} else {
+  library(boot)
+}
+
+#############################
+# 13. BOOTSTRAP – SINGLE + CHAINED MEDIATION (PAPER STYLE)
+#############################
+
+mediation_func <- function(data, indices){
+  d <- data[indices,]
+  
+  # Path: Stress -> Anxiety
+  a1 <- coef(lm(anxiete_T2 ~ stress_T1, data=d))[2]
+  
+  # Path: Anxiety -> Screen time
+  a2 <- coef(lm(ecran_soir_heures ~ stress_T1 + anxiete_T2, data=d))[3]
+  
+  # Path: Screen time -> Sleep
+  b <- coef(lm(sommeil_T3 ~ stress_T1 + anxiete_T2 + ecran_soir_heures, data=d))[4]
+  
+  # Indirect chained effect (paper-style logic)
+  return(a1 * a2 * b)
+}
+
+set.seed(123)
+boot_results <- boot(data=data, statistic=mediation_func, R=1000)
+print(boot_results)
+boot.ci(boot_results, type="bca")
+#############################
+# EXTRA VISUAL – BOOTSTRAP DISTRIBUTION
+#############################
+
+hist(boot_results$t,
+     main="Bootstrap Distribution of Chained Indirect Effect",
+     xlab="Indirect Effect (a1 * a2 * b)",
+     col="skyblue", border="white")
+abline(v=mean(boot_results$t), col="red", lwd=2)
+
+
+#############################
+# 14. PAPER-ALIGNED MULTIPLE MEDIATOR REGRESSION (STUDY-APPROVED ASSUMPTION CHECKS)
+#############################
+
+# Model M2 (Mediator 2 model)
+model_m2 <- lm(ecran_soir_heures ~ stress_T1 + anxiete_T2, data=data)
+summary(model_m2)
+
+cat("\n--- Assumptions for Model M2 (Screen ~ Stress + Anxiety) ---\n")
+# Normality of Residuals (Shapiro-Wilk)
+res_m2 <- resid(model_m2)
+if(length(res_m2) >= 3) {
+  cat("Shapiro-Wilk (Normality): ")
+  print(shapiro.test(res_m2))
+}
+qqnorm(res_m2); qqline(res_m2)
+
+# Homoscedasticity
+cat("Breusch-Pagan Test (Homoscedasticity):\n")
+print(bptest(model_m2))
+
+
+# Model M3 (Outcome model with all predictors)
+model_m3 <- lm(sommeil_T3 ~ stress_T1 + anxiete_T2 + ecran_soir_heures, data=data)
+summary(model_m3)
+
+cat("\n--- Assumptions for Model M3 (Sleep ~ All Predictors) ---\n")
+# Normality of Residuals (Shapiro-Wilk)
+res_m3 <- resid(model_m3)
+if(length(res_m3) >= 3) {
+  cat("Shapiro-Wilk (Normality): ")
+  print(shapiro.test(res_m3))
+}
+qqnorm(res_m3); qqline(res_m3)
+
+# Homoscedasticity
+cat("Breusch-Pagan Test (Homoscedasticity):\n")
+print(bptest(model_m3))
+
+#############################
+# EXTRA VISUALS – MULTIPLE MEDIATOR MODEL
+#############################
+
+# Correlation heatmap for stress, anxiety, screen time, sleep
+library(corrplot)
+vars <- data[, c("stress_T1", "anxiete_T2", "ecran_soir_heures", "sommeil_T3")]
+corrplot(cor(vars, use="pairwise"), method="color", addCoef.col="black")
+
+# Pairwise scatterplot matrix
+pairs(vars, main="Scatterplot Matrix – Predictors & Sleep")
+
+# Effect of screen time → sleep (simple visual)
+ggplot(data, aes(x=ecran_soir_heures, y=sommeil_T3)) +
+  geom_point(color="darkcyan") +
+  geom_smooth(method="lm", color="red") +
+  ggtitle("Screen Time → Sleep (Unadjusted)") +
+  xlab("Screen Time (Hours)") + ylab("Sleep (T3)")
+
+#############################
+# 15. GROUP COMPARISON (SAFE) - REVISED: Uses var.test (F-test)
+#############################
+
+if(length(levels(data$sexe)) >= 2){
+  
+  g1 <- na.omit(data$sommeil_T3[data$sexe == levels(data$sexe)[1]])
+  g2 <- na.omit(data$sommeil_T3[data$sexe == levels(data$sexe)[2]])
+  
+  if(length(g1) >= 3 & length(g2) >= 3){
+    
+    # 1. Check Normality for both groups (Required for t-test)
+    p1 <- shapiro.test(g1)$p.value
+    p2 <- shapiro.test(g2)$p.value
+    
+    # Check if a parametric t-test is appropriate
+    if(p1 >= 0.05 & p2 >= 0.05){
+      
+      # 2. Check Homogeneity of Variance (Using F-test / var.test, as cited in notes)
+      cat("\nChecking Homogeneity of Variance (F-test / var.test):\n")
+      var_test_result <- var.test(sommeil_T3 ~ sexe, data=data) # Explicitly taught command
+      print(var_test_result)
+      p_var <- var_test_result$p.value
+      
+      # Decision based on variance
+      if(p_var >= 0.05){
+        cat("Using t-test (Variances are Equal, var.equal=TRUE)\n")
+        t.test(sommeil_T3 ~ sexe, data=data, var.equal=TRUE) # Standard t-test
+      } else {
+        cat("Using t-test (Variances are NOT Equal, var.equal=FALSE - Welch's Test)\n")
+        t.test(sommeil_T3 ~ sexe, data=data, var.equal=FALSE) # Welch's t-test (more robust)
+      }
+    } else {
+      cat("Using Wilcoxon test (Normality Violated for one or both groups)\n")
+      wilcox.test(sommeil_T3 ~ sexe, data=data) # Non-parametric alternative
+    }
+    
+  } else {
+    cat("Not enough observations per group for full statistical tests\n")
+  }
+} else {
+  cat("Not enough groups in sexe variable\n")
+}
+
+#############################
+# EXTRA VISUALS – GROUP COMPARISON
+#############################
+
+# Boxplot of sleep by sex
+boxplot(sommeil_T3 ~ sexe, data=data,
+        col=c("pink","lightblue"),
+        main="Sleep by gender",
+        xlab="Gender", ylab="Sleep (T3)")
+
+###############################################################
+# 16. BONUS: MACHINE LEARNING PREDICTION MODEL
+# Predicting Sleep (T3) using the full paper logic:
+# Stress → Anxiety → Screen → Sleep (+ demographics)
+###############################################################
+
+cat("\n===============================\n")
+cat(" MACHINE LEARNING PREDICTION MODEL\n")
+cat("===============================\n\n")
+
+# -----------------------------
+# 1. BUILD ML DATASET
+# -----------------------------
+ml_data <- data %>% select(
+  sommeil_T3,         # Target
+  stress_T1,
+  anxiete_T2,
+  ecran_soir_heures,  
+  age,
+  sexe,
+  travail_heures,
+  cafeine_tasses,
+  sport_jours
+)
+
+# Convert sexe to numeric for ML
+ml_data$sexe_num <- ifelse(ml_data$sexe == "F", 0, 1)
+
+ml_data <- ml_data %>% select(-sexe)
+
+# -----------------------------
+# 2. TRAIN / TEST SPLIT (80/20)
+# -----------------------------
+set.seed(123)
+n <- nrow(ml_data)
+train_idx <- sample(1:n, size = 0.8*n)
+
+train <- ml_data[train_idx, ]
+test  <- ml_data[-train_idx, ]
+
+# -----------------------------
+# 3. MODEL 1: Linear Regression (baseline)
+# -----------------------------
+ml_lm <- lm(sommeil_T3 ~ ., data=train)
+cat("\n--- Linear Model Summary ---\n")
+print(summary(ml_lm))
+
+# Predict on test set
+pred_lm <- predict(ml_lm, newdata=test)
+
+# -----------------------------
+# 4. MODEL 2: Decision Tree (CART)
+# Very light ML model, interpretable, fits mediation logic 
+# (nonlinear effects, thresholds)
+# -----------------------------
+ml_tree <- rpart::rpart(sommeil_T3 ~ ., data=train)
+
+# Predictions
+pred_tree <- predict(ml_tree, newdata=test)
+
+cat("\nDecision Tree Model Done.\n")
+
+# -----------------------------
+# 5. MODEL PERFORMANCE (MAE + RMSE)
+# -----------------------------
+MAE <- function(actual, predicted) mean(abs(actual - predicted))
+RMSE <- function(actual, predicted) sqrt(mean((actual - predicted)^2))
+
+perf <- data.frame(
+  Model = c("Linear Regression", "Decision Tree"),
+  MAE = c(MAE(test$sommeil_T3, pred_lm),
+          MAE(test$sommeil_T3, pred_tree)),
+  RMSE = c(RMSE(test$sommeil_T3, pred_lm),
+           RMSE(test$sommeil_T3, pred_tree))
+)
+
+cat("\n--- MODEL PERFORMANCE ---\n")
+print(perf)
+
+# -----------------------------
+# 6. VISUAL: PREDICTED vs ACTUAL SLEEP
+# -----------------------------
+plot_df <- data.frame(
+  actual = test$sommeil_T3,
+  lm_pred = pred_lm,
+  tree_pred = pred_tree
+)
+
+# Linear model plot
+ggplot(plot_df, aes(x = actual, y = lm_pred)) +
+  geom_point(color = "blue", alpha=0.6) +
+  geom_abline(slope=1, intercept=0, color="red", lwd=1.2) +
+  ggtitle("Predicted vs Actual Sleep (Linear Regression)") +
+  xlab("Actual Sleep") + ylab("Predicted Sleep")
+
+# Tree model plot
+ggplot(plot_df, aes(x = actual, y = tree_pred)) +
+  geom_point(color = "darkgreen", alpha=0.6) +
+  geom_abline(slope=1, intercept=0, color="red", lwd=1.2) +
+  ggtitle("Predicted vs Actual Sleep (Decision Tree)") +
+  xlab("Actual Sleep") + ylab("Predicted Sleep")
+
+# -----------------------------
+# 7. VARIABLE IMPORTANCE
+# -----------------------------
+cat("\n--- VARIABLE IMPORTANCE (Decision Tree) ---\n")
+print(ml_tree$variable.importance)
+
+barplot(ml_tree$variable.importance,
+        main="Variable Importance (Decision Tree)",
+        col="lightblue", las=2)

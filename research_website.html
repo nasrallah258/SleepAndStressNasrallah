@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stress & Sleep Study | Mediation Analysis</title>
+    
+    <!-- Chart.js for interactive visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!--
+    ========================================================================
+    IMAGE MAPPING GUIDE - EDIT THESE VARIABLES TO MATCH YOUR ACTUAL FILES
+    ========================================================================
+    
+    Look at each of your JPEG files and identify what they show, then update
+    the numbers below to match your actual files:
+    
+    EXAMPLE: If your gender comparison boxplots are in "5.jpeg" instead of 
+    "2.jpeg", change: var img_gender = "2.jpeg"; to: var img_gender = "5.jpeg";
+    
+    Quick Reference - What Each Plot Should Show:
+    - distributions: Three histograms (stress, anxiety, sleep)
+    - gender: Side-by-side boxplots comparing males/females
+    - stress_sleep: Scatterplot with blue regression line (negative slope)
+    - qq_direct: Two panels - Q-Q plot and residuals vs fitted
+    - path_a: Scatterplot (stress vs anxiety, positive slope)
+    - qq_path_a: Q-Q and residuals for Path A
+    - path_b: Scatterplot (anxiety vs sleep, negative slope, colored by gender)
+    - qq_path_b: Q-Q and residuals for Path B
+    - mediation_diagram: Path diagram with boxes and arrows showing coefficients
+    - screen_dist: Histogram of screen time (right-skewed)
+    - screen_sleep: Scatterplot (screen time vs sleep)
+    - chained_diagram: Path diagram with X marks on non-significant paths
+    - bootstrap: Histogram of bootstrap distribution
+    - heatmap_all: Correlation matrix (colorful grid)
+    - heatmap_focal: 4x4 correlation matrix
+    - scatterplot_matrix: Grid of multiple scatterplots
+    - ml_predictions: Two panels - predicted vs actual (linear & tree)
+    - variable_importance: Horizontal bar chart ranking variables
+    -->
+    
+    <script>
+        // ===== EDIT THESE IMAGE MAPPINGS TO MATCH YOUR ACTUAL FILES =====
+        var imageMap = {
+            distributions: "1.jpeg",        // Three histograms (stress, anxiety, sleep)
+            gender: "2.jpeg",               // Gender comparison boxplots
+            stress_sleep: "3.jpeg",         // Stress-Sleep scatterplot with regression
+            qq_direct: "4.jpeg",            // Q-Q plot and residuals (direct model)
+            path_a: "5.jpeg",               // Path A: Stress → Anxiety scatterplot
+            qq_path_a: "6.jpeg",            // Path A diagnostics
+            path_b: "7.jpeg",               // Path B: Anxiety → Sleep scatterplot
+            qq_path_b: "8.jpeg",            // Path B diagnostics
+            mediation_diagram: "9.jpeg",    // Simple mediation path diagram
+            screen_dist: "10.jpeg",         // Screen time histogram
+            screen_sleep: "11.jpeg",        // Screen time-Sleep scatterplot
+            chained_diagram: "12.jpeg",     // Chained mediation diagram
+            bootstrap: "13.jpeg",           // Bootstrap distribution
+            heatmap_all: "14.jpeg",         // Full correlation heatmap
+            heatmap_focal: "15.jpeg",       // Focal variables heatmap
+            scatterplot_matrix: "16.jpeg",  // Pairwise scatterplot matrix
+            ml_predictions: "17.jpeg",      // ML predicted vs actual
+            variable_importance: "18.jpeg"  // Variable importance bar chart
+        };
+    </script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+            --light-bg: #ecf0f1;
+            --dark-text: #2c3e50;
+            --light-text: #7f8c8d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark-text);
+            background-color: #fff;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        nav .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+        }
+
+        nav h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            transition: opacity 0.3s;
+            font-weight: 500;
+        }
+
+        nav a:hover {
+            opacity: 0.8;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 120px 2rem 80px;
+            text-align: center;
+            margin-top: 60px;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            opacity: 0.95;
+            max-width: 800px;
+            margin: 0 auto 2rem;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .hero .team {
+            margin-top: 2rem;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+
+        .hero .team h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.9;
+        }
+
+        .hero .team p {
+            font-size: 1rem;
+            opacity: 0.85;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        section {
+            padding: 4rem 0;
+        }
+
+        section h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--secondary-color);
+            display: inline-block;
+            padding-bottom: 0.5rem;
+        }
+
+        section h3 {
+            font-size: 1.8rem;
+            margin: 2rem 0 1rem;
+            color: var(--secondary-color);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--secondary-color), #5dade2);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .stat-card .number {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .label {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        /* Hypothesis Cards */
+        .hypothesis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .hypothesis-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--secondary-color);
+            transition: transform 0.3s;
+        }
+
+        .hypothesis-card:hover {
+            transform: translateX(5px);
+        }
+
+        .hypothesis-card.supported {
+            border-left-color: var(--success-color);
+        }
+
+        .hypothesis-card.not-supported {
+            border-left-color: var(--accent-color);
+        }
+
+        .hypothesis-card h4 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+        }
+
+        .hypothesis-card .status {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .hypothesis-card.supported .status {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .hypothesis-card.not-supported .status {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Image Gallery */
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .image-item {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .image-item:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        .image-item .caption {
+            padding: 1rem;
+        }
+
+        .image-item .caption h4 {
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .image-item .caption p {
+            font-size: 0.9rem;
+            color: var(--light-text);
+        }
+
+        /* Results Table */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .results-table thead {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 1rem;
+            text-align: left;
+        }
+
+        .results-table tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .results-table tbody tr:hover {
+            background-color: #e9ecef;
+        }
+
+        .results-table .significant {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+
+        .results-table .not-significant {
+            color: var(--accent-color);
+        }
+
+        /* Mediation Diagram */
+        .mediation-diagram {
+            background: white;
+            padding: 3rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .mediation-diagram svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Methodology Timeline */
+        .timeline {
+            position: relative;
+            padding: 2rem 0;
+            margin: 2rem 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--secondary-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            width: 45%;
+        }
+
+        .timeline-item:nth-child(odd) {
+            margin-left: 0;
+        }
+
+        .timeline-item:nth-child(even) {
+            margin-left: 55%;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 20px;
+            height: 20px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px var(--secondary-color);
+        }
+
+        .timeline-item:nth-child(odd)::before {
+            right: -61px;
+        }
+
+        .timeline-item:nth-child(even)::before {
+            left: -61px;
+        }
+
+        /* Key Findings */
+        .key-finding {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-left: 5px solid var(--secondary-color);
+            padding: 2rem;
+            margin: 2rem 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .key-finding h4 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .key-finding ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .key-finding li {
+            padding: 0.5rem 0;
+            padding-left: 2rem;
+            position: relative;
+        }
+
+        .key-finding li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+        }
+
+        /* Modal for Images */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+        }
+
+        .modal-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 90vh;
+            position: relative;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav ul {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .timeline::before {
+                left: 20px;
+            }
+
+            .timeline-item {
+                width: calc(100% - 40px);
+                margin-left: 40px !important;
+            }
+
+            .timeline-item::before {
+                left: -30px !important;
+            }
+        }
+
+        /* Interactive Chart Placeholder */
+        .chart-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin: 2rem 0;
+            min-height: 400px;
+        }
+
+        /* Progress bars for statistics */
+        .progress-bar {
+            background: #e9ecef;
+            border-radius: 20px;
+            overflow: hidden;
+            height: 30px;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, var(--secondary-color), var(--success-color));
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 1rem;
+            color: white;
+            font-weight: bold;
+            transition: width 1s ease-out;
+        }
+
+        /* Highlight box */
+        .highlight-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin: 2rem 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .highlight-box h3 {
+            color: white;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <h1>🧠 Stress & Sleep Study</h1>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#methodology">Methodology</a></li>
+                <li><a href="#results">Results</a></li>
+                <li><a href="#visualizations">Visualizations</a></li>
+                <li><a href="#interactive">Interactive</a></li>
+                <li><a href="#downloads">Downloads</a></li>
+                <li><a href="#discussion">Discussion</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>The Impact of Stress on Sleep Quality</h1>
+            <p>A Comprehensive Longitudinal Mediation Analysis</p>
+            <div class="team">
+                <h3>Research Team</h3>
+                <p>Anberine Ben Said • Amal Keteta • Nasrallah Bel Haj Fraj</p>
+                <p>Mouhamed Hakim Chaanbi • Youssef Ammar • Malik Sayari</p>
+                <p style="margin-top: 1rem; opacity: 0.9;">Supervised by <strong>Professor Achref Lemjid</strong></p>
+                <p style="font-size: 0.9rem; opacity: 0.85;">Statistics Module • December 2025</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Overview Section -->
+    <section id="overview">
+        <div class="container">
+            <h2>📊 Study Overview</h2>
+            <p style="font-size: 1.2rem; margin: 2rem 0; line-height: 1.8;">
+                This longitudinal study investigates the psychological and behavioral mechanisms through which 
+                <strong>stress affects sleep quality</strong> among university students. Using rigorous mediation 
+                analysis with bootstrap methods, we examined whether <strong>anxiety</strong> and 
+                <strong>evening screen time</strong> mediate the stress-sleep relationship.
+            </p>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="number">150</div>
+                    <div class="label">Participants</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">3</div>
+                    <div class="label">Time Points</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">45%</div>
+                    <div class="label">Anxiety Mediation</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">27.7%</div>
+                    <div class="label">Variance Explained</div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h3>🎯 Key Research Question</h3>
+                <p style="font-size: 1.1rem;">
+                    <strong>Does stress directly impair sleep, or does it operate through psychological distress (anxiety) 
+                    and maladaptive behaviors (excessive screen time)?</strong>
+                </p>
+            </div>
+
+            <h3>Four Main Hypotheses Tested</h3>
+            <div class="hypothesis-grid">
+                <div class="hypothesis-card supported">
+                    <h4>H1: Direct Effect</h4>
+                    <div class="status">✓ SUPPORTED</div>
+                    <p>Stress at T1 significantly predicts reduced sleep quality at T3</p>
+                    <p style="margin-top: 1rem; font-weight: bold; color: var(--success-color);">
+                        β = -0.412, p < 0.001, R² = 0.277
+                    </p>
+                </div>
+
+                <div class="hypothesis-card supported">
+                    <h4>H2: Anxiety Mediation</h4>
+                    <div class="status">✓ SUPPORTED</div>
+                    <p>Anxiety partially mediates the stress-sleep relationship (45% of total effect)</p>
+                    <p style="margin-top: 1rem; font-weight: bold; color: var(--success-color);">
+                        Indirect effect: a×b = -0.186
+                    </p>
+                </div>
+
+                <div class="hypothesis-card not-supported">
+                    <h4>H3: Chained Mediation</h4>
+                    <div class="status">✗ NOT SUPPORTED</div>
+                    <p>Screen time did not mediate the pathway from anxiety to sleep</p>
+                    <p style="margin-top: 1rem; font-weight: bold; color: var(--accent-color);">
+                        Bootstrap CI: (-0.0022, 0.0182) includes zero
+                    </p>
+                </div>
+
+                <div class="hypothesis-card not-supported">
+                    <h4>H4: Gender Differences</h4>
+                    <div class="status">✗ NOT SUPPORTED</div>
+                    <p>No significant gender differences in stress, anxiety, or sleep levels</p>
+                    <p style="margin-top: 1rem; font-weight: bold; color: var(--accent-color);">
+                        All comparisons p > 0.05
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Methodology Section -->
+    <section id="methodology" style="background: var(--light-bg);">
+        <div class="container">
+            <h2>🔬 Methodology</h2>
+            
+            <h3>Study Design</h3>
+            <p style="font-size: 1.1rem; margin: 1rem 0;">
+                <strong>Three-wave longitudinal design</strong> with temporal separation to establish causal precedence:
+            </p>
+
+            <div class="timeline">
+                <div class="timeline-item">
+                    <h4 style="color: var(--secondary-color); margin-bottom: 0.5rem;">Time 1 (T1)</h4>
+                    <h5 style="margin-bottom: 0.5rem;">Independent Variable</h5>
+                    <p><strong>Stress</strong> measured using Perceived Stress Scale (PSS-10)</p>
+                    <p style="margin-top: 0.5rem; color: var(--light-text);">M = 4.83, SD = 1.82</p>
+                </div>
+
+                <div class="timeline-item">
+                    <h4 style="color: var(--secondary-color); margin-bottom: 0.5rem;">Time 2 (T2)</h4>
+                    <h5 style="margin-bottom: 0.5rem;">Mediator Variables</h5>
+                    <p><strong>Anxiety</strong> (GAD-7 scale): M = 2.74, SD = 1.25</p>
+                    <p><strong>Evening Screen Time</strong>: M = 1.93 hours, SD = 1.05</p>
+                </div>
+
+                <div class="timeline-item">
+                    <h4 style="color: var(--secondary-color); margin-bottom: 0.5rem;">Time 3 (T3)</h4>
+                    <h5 style="margin-bottom: 0.5rem;">Dependent Variable</h5>
+                    <p><strong>Sleep Quality</strong> (hours per night)</p>
+                    <p style="margin-top: 0.5rem; color: var(--light-text);">M = 7.68 hours, SD = 1.43</p>
+                </div>
+            </div>
+
+            <h3>Sample Characteristics</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin: 2rem 0;">
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--secondary-color);">Sample Size</h4>
+                    <p style="font-size: 2rem; font-weight: bold; color: var(--primary-color);">N = 150</p>
+                    <p>University students</p>
+                </div>
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--secondary-color);">Gender</h4>
+                    <p style="font-size: 2rem; font-weight: bold; color: var(--primary-color);">58.7%</p>
+                    <p>Female participants</p>
+                </div>
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--secondary-color);">Age Range</h4>
+                    <p style="font-size: 2rem; font-weight: bold; color: var(--primary-color);">18-64</p>
+                    <p>Mean age: 41.07 years</p>
+                </div>
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--secondary-color);">Data Quality</h4>
+                    <p style="font-size: 2rem; font-weight: bold; color: var(--primary-color);">97.3%</p>
+                    <p>Complete data (2.67% missing)</p>
+                </div>
+            </div>
+
+            <h3>Statistical Analysis Approach</h3>
+            <div class="key-finding">
+                <h4>Workshop-Based Rigorous Methodology</h4>
+                <ul>
+                    <li><strong>Assumption Testing:</strong> Shapiro-Wilk normality tests (α = 0.05), Q-Q plots, Breusch-Pagan homoscedasticity tests</li>
+                    <li><strong>Algorithmic Test Selection:</strong> Parametric vs. non-parametric based on distributional properties</li>
+                    <li><strong>Manual Calculations:</strong> 95% CI calculated manually: X̄ ± Z₀.₀₂₅ × (s/√n)</li>
+                    <li><strong>Bootstrap Resampling:</strong> 1,000 iterations with BCa (bias-corrected accelerated) confidence intervals</li>
+                    <li><strong>Mediation Framework:</strong> Baron & Kenny approach with modern bootstrap enhancements</li>
+                    <li><strong>Comprehensive Diagnostics:</strong> Residual plots, leverage statistics, influence measures</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results">
+        <div class="container">
+            <h2>📈 Key Results</h2>
+
+            <div class="key-finding" style="border-left-color: var(--success-color);">
+                <h4>🎯 Primary Finding: Anxiety is the Key Mediator</h4>
+                <p style="font-size: 1.2rem; margin: 1rem 0;">
+                    <strong>45% of the total stress-sleep effect operates through anxiety</strong>, confirming that 
+                    psychological distress (worry, rumination, hyperarousal) is a critical mechanism translating 
+                    stress into sleep disturbance.
+                </p>
+            </div>
+
+            <h3>Regression Results Summary</h3>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Predictor → Outcome</th>
+                        <th>β Coefficient</th>
+                        <th>p-value</th>
+                        <th>R²</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Direct Effect</strong></td>
+                        <td>Stress → Sleep</td>
+                        <td>-0.412</td>
+                        <td class="significant">&lt; 0.001***</td>
+                        <td>0.277</td>
+                        <td class="significant">Significant</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Path A</strong></td>
+                        <td>Stress → Anxiety</td>
+                        <td>0.353</td>
+                        <td class="significant">&lt; 0.001***</td>
+                        <td>0.266</td>
+                        <td class="significant">Significant</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Path B</strong></td>
+                        <td>Anxiety → Sleep (controlling Stress)</td>
+                        <td>-0.526</td>
+                        <td class="significant">&lt; 0.001***</td>
+                        <td>0.432</td>
+                        <td class="significant">Significant</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Indirect Effect</strong></td>
+                        <td>Stress → Anxiety → Sleep</td>
+                        <td>-0.186</td>
+                        <td class="significant">&lt; 0.001</td>
+                        <td>—</td>
+                        <td class="significant">45% mediation</td>
+                    </tr>
+                    <tr style="background-color: #fff3cd;">
+                        <td><strong>Path A2</strong></td>
+                        <td>Anxiety → Screen Time</td>
+                        <td>-0.153</td>
+                        <td class="not-significant">0.151 (ns)</td>
+                        <td>0.018</td>
+                        <td class="not-significant">Not Significant</td>
+                    </tr>
+                    <tr style="background-color: #fff3cd;">
+                        <td><strong>Path B2</strong></td>
+                        <td>Screen Time → Sleep</td>
+                        <td>-0.069</td>
+                        <td class="not-significant">0.289 (ns)</td>
+                        <td>—</td>
+                        <td class="not-significant">Not Significant</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Mediation Analysis Breakdown</h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2rem 0;">
+                <div>
+                    <h4 style="color: var(--success-color); margin-bottom: 1rem;">✓ Anxiety Mediation (Supported)</h4>
+                    <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                        <p style="margin-bottom: 1rem;"><strong>Total Effect (c):</strong> β = -0.412***</p>
+                        <p style="margin-bottom: 1rem;"><strong>Direct Effect (c'):</strong> β = -0.227***</p>
+                        <p style="margin-bottom: 1rem;"><strong>Indirect Effect (a×b):</strong> -0.186</p>
+                        <p><strong>% Mediated:</strong> 45.1%</p>
+                        
+                        <div style="margin-top: 1.5rem;">
+                            <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">Variance Explained</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 43.2%;">43.2%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 style="color: var(--accent-color); margin-bottom: 1rem;">✗ Screen Time Mediation (Not Supported)</h4>
+                    <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                        <p style="margin-bottom: 1rem;"><strong>Anxiety → Screen Time:</strong> β = -0.153 (p = 0.151)</p>
+                        <p style="margin-bottom: 1rem;"><strong>Screen Time → Sleep:</strong> β = -0.069 (p = 0.289)</p>
+                        <p style="margin-bottom: 1rem;"><strong>Bootstrap CI:</strong> (-0.0022, 0.0182)</p>
+                        <p style="color: var(--accent-color);"><strong>CI includes zero = Not significant</strong></p>
+                        
+                        <div style="margin-top: 1.5rem;">
+                            <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">Variance Explained</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 1.8%; background: linear-gradient(90deg, #e74c3c, #c0392b);">1.8%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Model Assumptions Verification</h3>
+            <div style="background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin: 2rem 0;">
+                <table style="width: 100%;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--secondary-color);">
+                            <th style="padding: 1rem; text-align: left;">Assumption Test</th>
+                            <th style="padding: 1rem; text-align: left;">Result</th>
+                            <th style="padding: 1rem; text-align: left;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 0.8rem;"><strong>Normality (Direct Model)</strong></td>
+                            <td style="padding: 0.8rem;">Shapiro-Wilk W = 0.986, p = 0.126</td>
+                            <td style="padding: 0.8rem; color: var(--success-color);">✓ Satisfied</td>
+                        </tr>
+                        <tr style="background: #f8f9fa;">
+                            <td style="padding: 0.8rem;"><strong>Homoscedasticity</strong></td>
+                            <td style="padding: 0.8rem;">Breusch-Pagan BP = 0.929, p = 0.335</td>
+                            <td style="padding: 0.8rem; color: var(--success-color);">✓ Satisfied</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.8rem;"><strong>Linearity</strong></td>
+                            <td style="padding: 0.8rem;">Residuals plot shows random scatter</td>
+                            <td style="padding: 0.8rem; color: var(--success-color);">✓ Satisfied</td>
+                        </tr>
+                        <tr style="background: #f8f9fa;">
+                            <td style="padding: 0.8rem;"><strong>Independence</strong></td>
+                            <td style="padding: 0.8rem;">Longitudinal design with temporal separation</td>
+                            <td style="padding: 0.8rem; color: var(--success-color);">✓ Satisfied</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Visualizations Section -->
+    <section id="visualizations" style="background: var(--light-bg);">
+        <div class="container">
+            <h2>📊 Data Visualizations</h2>
+            <p style="font-size: 1.1rem; margin: 2rem 0;">
+                Click on any figure to view it in full screen. All visualizations were generated using R with ggplot2.
+            </p>
+
+            <h3>Core Findings Visualizations</h3>
+            <div class="image-gallery">
+                <div class="image-item">
+                    <img src="3.jpeg" alt="Stress-Sleep Relationship" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 3: Direct Effect</h4>
+                        <p>Stress-Sleep scatterplot with regression line showing negative relationship (r = -0.53, p < 0.001)</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="13.jpeg" alt="Mediation Model" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 9: Simple Mediation</h4>
+                        <p>Path diagram showing anxiety partially mediates stress-sleep relationship (45% mediation)</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="12.jpeg" alt="Chained Mediation" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 12: Chained Mediation</h4>
+                        <p>Failed pathway through screen time (non-significant paths marked with ✗)</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Distributions & Descriptive Statistics</h3>
+            <div class="image-gallery">
+                <div class="image-item">
+                    <img src="6.jpeg" alt="Variable Distributions" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 1: Distributions</h4>
+                        <p>Histograms with density curves for stress, anxiety, and sleep quality</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="7.jpeg" alt="Gender Comparison" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 2: Gender Comparisons</h4>
+                        <p>Boxplots showing no significant gender differences in sleep or stress</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="15.jpeg" alt="Correlation Heatmap" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 14: Correlation Matrix</h4>
+                        <p>Spearman correlations among all study variables</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Mediation Pathways</h3>
+            <div class="image-gallery">
+                <div class="image-item">
+                    <img src="18.jpeg" alt="Path A" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 5: Path A (Stress → Anxiety)</h4>
+                        <p>Positive relationship β = 0.353, p < 0.001</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="17.jpeg" alt="Path B" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 7: Path B (Anxiety → Sleep)</h4>
+                        <p>Strong negative relationship β = -0.526, p < 0.001</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="14.jpeg" alt="Screen Time-Sleep" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 11: Screen Time-Sleep</h4>
+                        <p>Weak unadjusted correlation (r = -0.26, p = 0.001)</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Model Diagnostics</h3>
+            <div class="image-gallery">
+                <div class="image-item">
+                    <img src="2.jpeg" alt="Direct Model Diagnostics" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 4: Direct Model Diagnostics</h4>
+                        <p>Q-Q plot and residuals plot confirming normality and homoscedasticity</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="1.jpeg" alt="Path A Diagnostics" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 6: Path A Diagnostics</h4>
+                        <p>Residual diagnostics for stress-anxiety model</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="4.jpeg" alt="Path B Diagnostics" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 8: Path B Diagnostics</h4>
+                        <p>Residual diagnostics for anxiety-sleep model</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Bootstrap & Machine Learning</h3>
+            <div class="image-gallery">
+                <div class="image-item">
+                    <img src="8.jpeg" alt="Bootstrap Distribution" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 13: Bootstrap Distribution</h4>
+                        <p>1,000 resampled estimates showing CI includes zero for chained effect</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="10.jpeg" alt="ML Predictions" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 17: ML Model Performance</h4>
+                        <p>Predicted vs. actual sleep for linear and tree models</p>
+                    </div>
+                </div>
+
+                <div class="image-item">
+                    <img src="11.jpeg" alt="Variable Importance" onclick="openModal(this.src)">
+                    <div class="caption">
+                        <h4>Figure 18: Variable Importance</h4>
+                        <p>Stress (40%) and Anxiety (34%) are dominant predictors</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin: 3rem 0;">
+                <p style="font-size: 1.1rem; color: var(--light-text);">
+                    <em>Additional figures (10, 15, 16) showing screen time distributions and correlation patterns 
+                    are available in the complete research report.</em>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Data Explorer Section -->
+    <section id="interactive" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+        <div class="container">
+            <h2 style="color: white;">📊 Interactive Data Explorer</h2>
+            <p style="font-size: 1.1rem; margin-bottom: 2rem; opacity: 0.95;">
+                Explore our actual data with interactive visualizations. Hover over the charts to see detailed values!
+            </p>
+
+            <!-- Interactive Chart Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 2rem; margin: 2rem 0;">
+                
+                <!-- Stress-Sleep Scatterplot -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Stress → Sleep Relationship</h3>
+                    <canvas id="stressSleepChart" style="max-height: 300px;"></canvas>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.9rem;">
+                        <strong>r = -0.53, p < 0.001</strong> • Each dot is a participant
+                    </p>
+                </div>
+
+                <!-- Anxiety-Sleep Scatterplot -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Anxiety → Sleep Relationship</h3>
+                    <canvas id="anxietySleepChart" style="max-height: 300px;"></canvas>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.9rem;">
+                        <strong>r = -0.69, p < 0.001</strong> • Stronger than direct effect!
+                    </p>
+                </div>
+
+                <!-- Variable Distributions -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Variable Distributions</h3>
+                    <canvas id="distributionsChart" style="max-height: 300px;"></canvas>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.9rem;">
+                        Average values across N=150 participants
+                    </p>
+                </div>
+
+                <!-- Mediation Effect Visualization -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Mediation Effect Breakdown</h3>
+                    <canvas id="mediationChart" style="max-height: 300px;"></canvas>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.9rem;">
+                        <strong>45% of effect</strong> operates through anxiety pathway
+                    </p>
+                </div>
+
+                <!-- Gender Comparison -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Gender Comparisons</h3>
+                    <canvas id="genderChart" style="max-height: 300px;"></canvas>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.9rem;">
+                        No significant gender differences detected (all p > 0.05)
+                    </p>
+                </div>
+
+                <!-- Path Coefficients -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Mediation Path Strengths</h3>
+                    <canvas id="pathCoefficientsChart" style="max-height: 300px;"></canvas>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.9rem;">
+                        All paths highly significant (p < 0.001)
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Downloads Section -->
+    <section id="downloads" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+        <div class="container">
+            <h2 style="color: white;">📥 Download Research Materials</h2>
+            <p style="font-size: 1.1rem; margin-bottom: 2rem; opacity: 0.95;">
+                Access our complete research package for deeper exploration and reproducibility
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin: 2rem 0;">
+                
+                <!-- Research Report -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">📄</div>
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Complete Research Report</h3>
+                    <p style="color: var(--dark-text); margin-bottom: 1.5rem;">
+                        Full 30+ page manuscript with all analyses, tables, and interpretations
+                    </p>
+                    <a href="Research_Report_Stat (1).docx" download 
+                       style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                              color: white; padding: 1rem 2rem; border-radius: 50px; text-decoration: none; 
+                              font-weight: bold; transition: transform 0.3s, box-shadow 0.3s;"
+                       onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.2)'"
+                       onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                        Download Report (DOCX)
+                    </a>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.85rem;">
+                        17,000 words • 20 tables • 18 figures
+                    </p>
+                </div>
+
+                <!-- Dataset -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">📊</div>
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">Raw Dataset</h3>
+                    <p style="color: var(--dark-text); margin-bottom: 1.5rem;">
+                        Longitudinal data from N=150 participants (CSV format)
+                    </p>
+                    <a href="stress_sommeil_longitudinal (2).csv" download 
+                       style="display: inline-block; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); 
+                              color: white; padding: 1rem 2rem; border-radius: 50px; text-decoration: none; 
+                              font-weight: bold; transition: transform 0.3s, box-shadow 0.3s;"
+                       onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.2)'"
+                       onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                        Download Dataset (CSV)
+                    </a>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.85rem;">
+                        150 rows • 10 variables • 3 time points
+                    </p>
+                </div>
+
+                <!-- R Analysis Code -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">💻</div>
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">R Analysis Code</h3>
+                    <p style="color: var(--dark-text); margin-bottom: 1.5rem;">
+                        Complete R script with all statistical analyses
+                    </p>
+                    <a href="RScript" 
+                       style="display: inline-block; background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); 
+                              color: white; padding: 1rem 2rem; border-radius: 50px; text-decoration: none; 
+                              font-weight: bold; transition: transform 0.3s, box-shadow 0.3s;"
+                       onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.2)'"
+                       onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                        View R Code
+                    </a>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.85rem;">
+                        688 lines • Fully reproducible
+                    </p>
+                </div>
+
+                <!-- Image Package -->
+                <div style="background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">🖼️</div>
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">All Figures Package</h3>
+                    <p style="color: var(--dark-text); margin-bottom: 1.5rem;">
+                        18 high-resolution visualizations (JPEG format)
+                    </p>
+                    <button onclick="alert('Select all .jpeg files in the folder to download')"
+                       style="display: inline-block; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); 
+                              color: var(--dark-text); padding: 1rem 2rem; border-radius: 50px; border: none; 
+                              font-weight: bold; cursor: pointer; transition: transform 0.3s, box-shadow 0.3s;"
+                       onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.2)'"
+                       onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                        View Figures Folder
+                    </button>
+                    <p style="color: var(--light-text); margin-top: 1rem; font-size: 0.85rem;">
+                        18 figures • High resolution
+                    </p>
+                </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.1); padding: 2rem; border-radius: 15px; margin-top: 3rem; border: 2px solid rgba(255,255,255,0.2);">
+                <h3 style="color: white; margin-bottom: 1rem;">📚 Citation Information</h3>
+                <p style="font-size: 0.95rem; line-height: 1.8; font-family: 'Courier New', monospace; background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 8px;">
+                    Ben Said, A., Keteta, A., Bel Haj Fraj, N., Chaanbi, M. H., Ammar, Y., & Sayari, M. (2025).<br>
+                    <em>The Impact of Stress on Sleep Quality: A Mediation Analysis Based on Longitudinal Data.</em><br>
+                    Statistics Module Research Project, supervised by Professor Achref Lemjid.<br>
+                    December 2025.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Discussion Section -->
+    <section id="discussion">
+        <div class="container">
+            <h2>💭 Discussion & Implications</h2>
+
+            <div class="highlight-box">
+                <h3>🎯 Central Finding</h3>
+                <p style="font-size: 1.2rem;">
+                    <strong>Anxiety emerges as THE key psychological mechanism</strong> through which stress disrupts sleep. 
+                    This finding supports cognitive-emotional models of insomnia and has profound implications for intervention design.
+                </p>
+            </div>
+
+            <h3>Theoretical Interpretation</h3>
+            <div class="key-finding">
+                <h4>Why Anxiety Matters</h4>
+                <ul>
+                    <li><strong>Cognitive Hyperarousal:</strong> Anxiety generates worry and rumination that sustain wakefulness</li>
+                    <li><strong>Physiological Activation:</strong> Elevated heart rate, cortisol, muscle tension incompatible with sleep</li>
+                    <li><strong>Anticipatory Apprehension:</strong> Fear of not sleeping creates performance anxiety about sleep</li>
+                    <li><strong>Attention to Threat:</strong> Heightened monitoring for sleep-related problems amplifies disturbance</li>
+                </ul>
+            </div>
+
+            <h3>Why Screen Time Mediation Failed</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; margin: 2rem 0;">
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--accent-color);">📱 Measurement Issues</h4>
+                    <p>Self-report bias, aggregate measures don't capture timing specificity (need objective smartphone logs)</p>
+                </div>
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--accent-color);">📊 Sample Characteristics</h4>
+                    <p>Older students (mean age 41) with modest screen use (1.93 hours) vs. typical undergrads (3-4+ hours)</p>
+                </div>
+                <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                    <h4 style="color: var(--accent-color);">🧠 Psychological Dominance</h4>
+                    <p>When stress and anxiety are controlled, behavioral pathways add negligible variance</p>
+                </div>
+            </div>
+
+            <h3>Practical Implications for Interventions</h3>
+            <div style="background: linear-gradient(135deg, #27ae60, #229954); color: white; padding: 2rem; border-radius: 12px; margin: 2rem 0;">
+                <h4 style="color: white; margin-bottom: 1.5rem;">🎯 Evidence-Based Intervention Framework</h4>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                    <div>
+                        <h5 style="margin-bottom: 0.5rem;">Tier 1: Universal Prevention</h5>
+                        <ul style="list-style: none; padding-left: 0; line-height: 1.8;">
+                            <li>→ Sleep hygiene education</li>
+                            <li>→ Stress awareness workshops</li>
+                            <li>→ Wellness campaigns</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 style="margin-bottom: 0.5rem;">Tier 2: Selective Prevention</h5>
+                        <ul style="list-style: none; padding-left: 0; line-height: 1.8;">
+                            <li>→ Screen at-risk students (PSS, GAD-7)</li>
+                            <li>→ Self-help apps (CBT-i Coach)</li>
+                            <li>→ Peer support groups</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 style="margin-bottom: 0.5rem;">Tier 3: Indicated Treatment</h5>
+                        <ul style="list-style: none; padding-left: 0; line-height: 1.8;">
+                            <li>→ CBT for Anxiety (CBT-A)</li>
+                            <li>→ Mindfulness (MBSR)</li>
+                            <li>→ Clinical counseling</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Key Take-Aways for Mental Health Services</h3>
+            <div class="key-finding">
+                <h4>💡 Action Points</h4>
+                <ul>
+                    <li><strong>Multi-Target Approach:</strong> Interventions must address stress AND anxiety simultaneously, not just sleep hygiene</li>
+                    <li><strong>Early Screening:</strong> Brief assessments during orientation can identify at-risk students before problems escalate</li>
+                    <li><strong>Anxiety-Focused Treatment:</strong> CBT-A and MBSR may improve sleep even when sleep isn't the primary target</li>
+                    <li><strong>Systemic Change:</strong> Reduce stressors at source (workload reviews, exam scheduling, staffing increases)</li>
+                    <li><strong>Screen Time De-Emphasized:</strong> Focus less on digital curfews; address underlying psychological distress instead</li>
+                </ul>
+            </div>
+
+            <h3>Limitations & Future Research</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2rem 0;">
+                <div>
+                    <h4 style="color: var(--accent-color); margin-bottom: 1rem;">⚠️ Study Limitations</h4>
+                    <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                        <ul style="line-height: 1.8;">
+                            <li>Self-report bias (need actigraphy)</li>
+                            <li>Observational design (need RCTs)</li>
+                            <li>Single institution sample</li>
+                            <li>Omitted mediators (rumination, depression)</li>
+                            <li>Simplified screen time measurement</li>
+                        </ul>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="color: var(--secondary-color); margin-bottom: 1rem;">🔬 Future Directions</h4>
+                    <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+                        <ul style="line-height: 1.8;">
+                            <li>Objective measures (smartphone logs, EMA)</li>
+                            <li>Experimental interventions (RCTs)</li>
+                            <li>Expanded mediator models</li>
+                            <li>Cross-cultural replication</li>
+                            <li>Neurobiological mechanisms</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conclusion Section -->
+    <section style="background: linear-gradient(135deg, var(--primary-color), #1a252f); color: white; padding: 4rem 0;">
+        <div class="container">
+            <h2 style="color: white; border-color: white;">🎓 Conclusions</h2>
+            
+            <div style="font-size: 1.2rem; line-height: 1.8; margin: 2rem 0;">
+                <p style="margin-bottom: 1.5rem;">
+                    This longitudinal study provides <strong>robust empirical evidence</strong> that anxiety serves as 
+                    a key psychological mediator linking stress to sleep disturbance in university students. The finding 
+                    that <strong>45% of the total stress-sleep effect operates through anxiety</strong> has profound 
+                    implications for intervention design.
+                </p>
+
+                <p style="margin-bottom: 1.5rem;">
+                    While the hypothesized pathway through screen time was not supported, this <strong>null finding is 
+                    informative</strong>, suggesting that behavioral coping mechanisms may be subordinate to affective 
+                    pathways—or that their effects depend critically on measurement precision.
+                </p>
+
+                <p style="margin-bottom: 1.5rem;">
+                    From a practical standpoint, campus mental health services should prioritize <strong>integrated 
+                    interventions</strong> targeting both stress reduction and anxiety management as primary mechanisms 
+                    for improving sleep outcomes. Single-target interventions focusing exclusively on sleep hygiene or 
+                    screen time reduction may prove insufficient if underlying psychological distress is not addressed.
+                </p>
+
+                <p style="font-size: 1.3rem; font-weight: bold; text-align: center; margin-top: 3rem; padding: 2rem; background: rgba(255,255,255,0.1); border-radius: 12px;">
+                    "Sleep problems rooted in stress and anxiety are NOT intractable. With evidence-based interventions, 
+                    accessible resources, and supportive environments, recovery and resilience are achievable."
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <h3 style="margin-bottom: 1rem;">Research Team</h3>
+            <p>Anberine Ben Said • Amal Keteta • Nasrallah Bel Haj Fraj</p>
+            <p>Mouhamed Hakim Chaanbi • Youssef Ammar • Malik Sayari</p>
+            <p style="margin-top: 1.5rem;"><strong>Supervised by Professor Achref Lemjid</strong></p>
+            <p style="margin-top: 1rem; opacity: 0.8;">Statistics Module • December 2025</p>
+            <p style="margin-top: 2rem; font-size: 0.9rem; opacity: 0.7;">
+                © 2025 All Rights Reserved | Longitudinal Stress & Sleep Study
+            </p>
+        </div>
+    </footer>
+
+    <!-- Modal for Full-Screen Images -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+
+    <script>
+        // Smooth scrolling for navigation
+        document.querySelectorAll('nav a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Image modal functions
+        function openModal(src) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.style.display = 'block';
+            modalImg.src = src;
+        }
+
+        function closeModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+
+        // Animate progress bars on scroll
+        const observerOptions = {
+            threshold: 0.5
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const progressBars = entry.target.querySelectorAll('.progress-fill');
+                    progressBars.forEach(bar => {
+                        const width = bar.style.width;
+                        bar.style.width = '0';
+                        setTimeout(() => {
+                            bar.style.width = width;
+                        }, 100);
+                    });
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.progress-bar').forEach(bar => {
+            observer.observe(bar.parentElement);
+        });
+
+        // Add active state to navigation on scroll
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('section[id]');
+            const navLinks = document.querySelectorAll('nav a[href^="#"]');
+            
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (pageYOffset >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.style.opacity = '0.8';
+                if (link.getAttribute('href').substring(1) === current) {
+                    link.style.opacity = '1';
+                    link.style.fontWeight = 'bold';
+                } else {
+                    link.style.fontWeight = '500';
+                }
+            });
+        });
+
+        // ===== INTERACTIVE CHARTS DATA =====
+        // Real data from the study (cleaned, removing missing values)
+        const stressData = [3.52, 9.36, 3.85, 2.42, 5.6, 3.56, 4.78, 2.23, 4.07, 5.52, 8.25, 2.76, 2.3, 7.3, 4.73, 2.36, 3.4, 2.38, 4.9, 6.21, 2.77, 7.51, 4.76, 5.06, 6.34, 3.78, 4.74, 7.1, 2.24, 3.36, 4.1, 3.97, 7.41, 6.42, 4.13, 5.8, 8.29, 8.36, 5.15, 5.44, 6.14, 4.24, 5.51, 1.0, 4.97, 7.35, 3.98, 7.67, 3.84, 7.36, 4.59, 4.93, 3.38, 1.59, 4.52, 3.2, 4.75, 3.66, 1.0, 4.59, 4.73, 8.08, 6.05, 2.36, 7.04, 3.12, 5.2, 4.63, 5.0, 5.42, 5.87, 2.33, 8.01, 7.22, 4.08, 5.25, 3.0, 6.21, 5.1, 4.11, 5.65, 5.57, 5.6, 3.55, 2.96, 5.07, 3.45, 2.88, 6.61, 6.51, 1.17, 5.63, 3.65, 3.42, 8.13, 5.28, 5.05, 9.8, 7.9, 6.1, 6.89, 5.18, 3.38, 6.63, 2.03, 3.45, 2.42, 7.31, 4.07, 5.88, 7.83, 4.5, 7.41, 6.82, 9.18, 2.44, 4.96, 5.06, 6.07, 3.59, 3.58, 5.54, 5.58, 2.41, 3.36, 2.97, 5.07, 4.7, 4.21, 4.47, 5.53, 1.97, 4.04, 6.28, 1.0, 4.68, 5.21, 2.7, 1.78];
+        const anxietyData = [1.06, 2.49, 1.45, 2.13, 3.28, 2.95, 1.47, 1.72, 1.12, 4.86, 5.86, 1.87, 1.0, 4.06, 2.6, 1.3, 1.3, 2.01, 2.2, 4.98, 1.26, 4.58, 2.32, 3.39, 4.31, 1.0, 2.36, 2.88, 1.42, 5.58, 1.35, 4.05, 3.79, 1.28, 3.53, 2.45, 3.37, 3.48, 3.31, 5.71, 5.6, 4.29, 2.57, 1.56, 3.66, 5.38, 3.88, 3.39, 2.87, 3.66, 4.76, 4.36, 1.0, 1.0, 1.06, 2.24, 3.23, 1.7, 2.87, 3.69, 3.32, 2.56, 3.79, 2.41, 1.0, 1.0, 3.67, 2.67, 2.31, 3.36, 2.0, 3.94, 2.7, 2.38, 3.99, 2.88, 3.24, 3.74, 3.77, 3.78, 2.65, 2.96, 3.89, 2.66, 3.55, 1.0, 3.0, 2.82, 1.0, 2.42, 3.17, 1.85, 1.0, 3.47, 1.6, 2.55, 5.08, 3.17, 3.05, 3.23, 2.44, 2.5, 2.61, 2.17, 1.0, 2.27, 1.97, 4.06, 4.54, 6.01, 1.55, 3.91, 4.05, 4.69, 1.0, 1.63, 1.64, 2.62, 5.05, 1.29, 1.0, 3.12, 1.0, 1.0, 1.0, 1.0, 1.37, 3.56, 4.61, 3.5, 1.42, 2.68, 2.89, 1.0, 3.0, 2.28, 1.85, 3.41];
+        const sleepData = [8.2, 3.93, 7.47, 8.63, 8.95, 8.19, 9.03, 6.16, 8.38, 7.5, 7.92, 4.64, 3.53, 8.18, 0.0, 8.84, 9.0, 9.46, 10.0, 9.07, 8.84, 6.78, 7.71, 5.49, 9.13, 8.12, 7.38, 9.05, 9.74, 6.33, 9.51, 6.61, 6.51, 6.83, 8.85, 6.93, 6.42, 4.79, 8.6, 8.77, 6.7, 5.33, 15.0, 7.16, 10.0, 5.42, 6.31, 6.46, 6.69, 8.13, 6.75, 7.0, 6.77, 10.0, 9.83, 8.37, 8.82, 10.0, 8.07, 8.37, 8.27, 7.55, 8.58, 7.91, 7.09, 5.93, 8.44, 7.2, 6.31, 9.67, 5.62, 9.42, 5.75, 7.6, 8.62, 6.24, 7.98, 5.46, 6.02, 7.58, 5.79, 7.84, 6.84, 8.52, 6.56, 8.67, 8.81, 8.44, -2.0, 8.51, 9.58, 5.25, 7.64, 10.0, 8.32, 5.37, 7.06, 5.49, 5.69, 7.52, 6.05, 5.62, 7.25, 7.91, 8.49, 6.97, 10.0, 8.91, 8.4, 7.74, 5.96, 5.72, 8.72, 6.94, 3.94, 8.07, 7.12, 8.54, 7.26, 6.65, 9.85, 9.3, 6.59, 9.6, 7.99, 9.75, 9.07, 9.56, 7.18, 7.36, 6.33, 10.0, 6.84, 9.05, 8.2, 8.39, 10.0, 8.63, 8.53, 7.86, 9.37];
+
+        // Calculate means for bar charts
+        const stressMean = stressData.reduce((a, b) => a + b) / stressData.length;
+        const anxietyMean = anxietyData.reduce((a, b) => a + b) / anxietyData.length;
+        const sleepMean = sleepData.reduce((a, b) => a + b) / sleepData.length;
+
+        // Gender data (approximate from descriptive stats)
+        const maleStress = 4.6;
+        const femaleStress = 4.9;
+        const maleSleep = 7.6;
+        const femaleSleep = 7.4;
+
+        // Create charts when page loads
+        window.addEventListener('load', () => {
+            // 1. Stress-Sleep Scatterplot
+            new Chart(document.getElementById('stressSleepChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Participants',
+                        data: stressData.slice(0, 130).map((stress, i) => ({x: stress, y: sleepData[i]})),
+                        backgroundColor: 'rgba(52, 152, 219, 0.6)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Stress: ${context.parsed.x.toFixed(2)}, Sleep: ${context.parsed.y.toFixed(2)}h`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Stress Level' } },
+                        y: { title: { display: true, text: 'Sleep Hours' } }
+                    }
+                }
+            });
+
+            // 2. Anxiety-Sleep Scatterplot
+            new Chart(document.getElementById('anxietySleepChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Participants',
+                        data: anxietyData.slice(0, 130).map((anxiety, i) => ({x: anxiety, y: sleepData[i]})),
+                        backgroundColor: 'rgba(231, 76, 60, 0.6)',
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Anxiety: ${context.parsed.x.toFixed(2)}, Sleep: ${context.parsed.y.toFixed(2)}h`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Anxiety Level' } },
+                        y: { title: { display: true, text: 'Sleep Hours' } }
+                    }
+                }
+            });
+
+            // 3. Variable Distributions (Bar Chart)
+            new Chart(document.getElementById('distributionsChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Stress (PSS-10)', 'Anxiety (GAD-7)', 'Sleep (hours)'],
+                    datasets: [{
+                        label: 'Average Value',
+                        data: [stressMean, anxietyMean, sleepMean],
+                        backgroundColor: [
+                            'rgba(52, 152, 219, 0.7)',
+                            'rgba(231, 76, 60, 0.7)',
+                            'rgba(46, 204, 113, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(52, 152, 219, 1)',
+                            'rgba(231, 76, 60, 1)',
+                            'rgba(46, 204, 113, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Mean: ${context.parsed.y.toFixed(2)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            title: { display: true, text: 'Mean Value' }
+                        }
+                    }
+                }
+            });
+
+            // 4. Mediation Effect Breakdown (Doughnut)
+            new Chart(document.getElementById('mediationChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Through Anxiety (45%)', 'Direct Effect (55%)'],
+                    datasets: [{
+                        data: [45, 55],
+                        backgroundColor: [
+                            'rgba(155, 89, 182, 0.8)',
+                            'rgba(52, 152, 219, 0.8)'
+                        ],
+                        borderColor: ['rgba(155, 89, 182, 1)', 'rgba(52, 152, 219, 1)'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.label}: ${context.parsed}%`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 5. Gender Comparison
+            new Chart(document.getElementById('genderChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Stress', 'Sleep Quality'],
+                    datasets: [{
+                        label: 'Males',
+                        data: [maleStress, maleSleep],
+                        backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 2
+                    }, {
+                        label: 'Females',
+                        data: [femaleStress, femaleSleep],
+                        backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            title: { display: true, text: 'Mean Value' }
+                        }
+                    }
+                }
+            });
+
+            // 6. Path Coefficients (Horizontal Bar)
+            new Chart(document.getElementById('pathCoefficientsChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Direct Effect (c)', 'Path A (a)', 'Path B (b)', 'Indirect (a×b)'],
+                    datasets: [{
+                        label: 'Standardized Coefficient (β)',
+                        data: [-0.412, 0.353, -0.526, -0.186],
+                        backgroundColor: [
+                            'rgba(52, 152, 219, 0.7)',
+                            'rgba(46, 204, 113, 0.7)',
+                            'rgba(231, 76, 60, 0.7)',
+                            'rgba(155, 89, 182, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(52, 152, 219, 1)',
+                            'rgba(46, 204, 113, 1)',
+                            'rgba(231, 76, 60, 1)',
+                            'rgba(155, 89, 182, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `β = ${context.parsed.x.toFixed(3)} ***`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'Coefficient Value' }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
